@@ -2,6 +2,7 @@
 
 import difflib
 import json
+import math
 import queue
 import re
 import sys
@@ -409,9 +410,19 @@ class Runtime:
             result = na / nb
             return int(result) if result == int(result) else result
         if op == "^":
+            if na == 0 and nb < 0:
+                raise JadivRuntimeError("Cannot divide by zero", code="E306")
+            if na < 0 and isinstance(nb, float) and not nb.is_integer():
+                raise JadivRuntimeError(
+                    "Cannot take a fractional power of a negative number", code="E314")
+            # Bound exact powers before allocating the result. Bases 0 and ±1
+            # stay small regardless of the exponent.
+            if (isinstance(na, int) and isinstance(nb, int) and abs(na) > 1
+                    and nb >= 4096 / math.log10(abs(na))):
+                raise JadivRuntimeError("The result is too large", code="E307")
             try:
                 return na ** nb
-            except (OverflowError, ZeroDivisionError):
+            except OverflowError:
                 raise JadivRuntimeError("The result is too large", code="E307")
         raise JadivRuntimeError(f"Unknown operator '{op}'", code="E399")
 

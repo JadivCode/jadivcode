@@ -31,6 +31,29 @@ class BasicsTest(unittest.TestCase):
                         "Write = total {10 / 4}")
         self.assertEqual(out, ["Hello, world!", "14", "quoted", "total 2.5"])
 
+    def test_invalid_powers(self):
+        runtime = Runtime()
+        for expr, code, message in [
+            ("(0-8)^0.5", "E314", "fractional power"),
+            ("0^(0-1)", "E306", "Cannot divide by zero"),
+            ("10^4096", "E307", "The result is too large"),
+            ("10.0^500", "E307", "The result is too large"),
+        ]:
+            with self.subTest(expr=expr):
+                with self.assertRaisesRegex(JadivError, message) as caught:
+                    runtime.eval_expr(expr)
+                self.assertEqual(caught.exception.code, code)
+
+    def test_valid_powers(self):
+        runtime = Runtime()
+        for expr, expected in [
+            ("(0-2)^3", -8), ("(0-2)^2.0", 4), ("9^0.5", 3),
+            ("2^(0-1)", 0.5), ("0^0", 1), ("1^999999999", 1),
+            ("2^1001", 2 ** 1001), ("10^4095", 10 ** 4095),
+        ]:
+            with self.subTest(expr=expr):
+                self.assertEqual(runtime.eval_expr(expr), expected)
+
     def test_case_insensitive(self):
         out, _, _ = run("DEFINE Count = 2\nset COUNT = count + 1\nwRiTe = {CoUnT}")
         self.assertEqual(out, ["3"])
