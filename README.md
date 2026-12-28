@@ -92,6 +92,9 @@ Write = {Double(21)}
 Names and keywords are not case sensitive: `Write`, `write` and `WRITE`
 are the same.
 
+For a block `If`, put every `Else If` or `Else` branch's statements on the
+following lines. `Else If` may end with `then`, but not a statement after it.
+
 ## Libraries
 
 | Library | Purpose |

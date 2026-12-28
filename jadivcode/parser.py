@@ -284,6 +284,9 @@ class ProgramParser:
                 sub_cond = sub_rest
                 at = find_word(sub_cond, "then")
                 if at != -1:
+                    if sub_cond[at + 4:].strip():
+                        self.error("Nothing may follow 'then' in a block Else If",
+                                   number, code="E216", hint="Put the statement on the next line.")
                     sub_cond = sub_cond[:at].strip()
                 self.need(sub_cond, "Else If needs a condition", number, "Example: Else If Count > 3")
                 node.branches.append((sub_cond, self.parse_block(opener=node)))

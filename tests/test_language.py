@@ -57,6 +57,37 @@ class BasicsTest(unittest.TestCase):
                "Else\nWrite = many\nEnd")
         self.assertEqual(run(src)[0], ["two"])
 
+    def test_block_else_if_rejects_trailing_statement(self):
+        for header in ("Else If Count > 3 then Write = medium",
+                       'eLsE iF Count > 3 THEN "Write = medium"'):
+            with self.subTest(header=header):
+                src = ("Define Count = 5\nIf Count > 10\nWrite = big\n" + header +
+                       "\nElse\nWrite = small\nEnd\nWrite = after")
+                diags = [d for d in check_source(src) if d.severity == "error"]
+                self.assertEqual([(d.code, d.line) for d in diags], [("E216", 4)])
+                self.assertIn("Else If", diags[0].message)
+                self.assertEqual(diags[0].hint, "Put the statement on the next line.")
+
+    def test_invalid_block_else_if_never_runs(self):
+        out = []
+        runtime = Runtime(out=out.append, err=lambda message: None)
+        source = ("Write = before\nIf 1 = 1\nWrite = big\n"
+                  "Else If 1 = 2 then Write = medium\nEnd\nWrite = after")
+        with self.assertRaises(JadivError) as caught:
+            runtime.run_source(source)
+        self.assertEqual(caught.exception.code, "E216")
+        self.assertEqual(caught.exception.line, 4)
+        self.assertEqual(out, [])
+
+    def test_block_else_if_allows_then_at_end_and_quoted_then(self):
+        src = ('Define Word = "then"\nIf Word = "different"\nWrite = no\n'
+               'Else If Word = "then" THEN\nWrite = yes\n'
+               'Else If Word = "later"\nWrite = later\nElse\nWrite = no\nEnd')
+        self.assertEqual(codes(src, "error"), [])
+        self.assertEqual(run(src)[0], ["yes"])
+        self.assertEqual(run(src.replace('Define Word = "then"',
+                                         'Define Word = "later"'))[0], ["later"])
+
     def test_text_compare_ignores_case(self):
         self.assertEqual(run('Set N = Jan\nIf N = "jan" then Write = yes')[0], ["yes"])
 
